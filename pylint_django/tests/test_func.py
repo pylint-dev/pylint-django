@@ -116,6 +116,8 @@ def test_apply_wrapped_augmentations_is_idempotent():
     from pylint_django.augmentations import apply_wrapped_augmentations
 
     apply_wrapped_augmentations()
-    wrapped = VariablesChecker._is_name_ignored
+    wrapped_is_name_ignored = VariablesChecker._is_name_ignored
+    wrapped_leave_module = VariablesChecker.leave_module
     apply_wrapped_augmentations()
-    assert VariablesChecker._is_name_ignored is wrapped
+    assert VariablesChecker._is_name_ignored is wrapped_is_name_ignored
+    assert VariablesChecker.leave_module is wrapped_leave_module
