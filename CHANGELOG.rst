@@ -2,6 +2,16 @@ Changelog
 =========
 
 
+Unreleased
+----------
+
+Bug fixes
+~~~~~~~~~
+
+- ``node_is_subclass`` no longer recurses infinitely on a cyclic class hierarchy,
+  which could crash pylint when a project imported ``requests_cache``.
+
+
 Version 2.8.0
 -------------
 
