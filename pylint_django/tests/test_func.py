@@ -106,3 +106,16 @@ def test_node_is_subclass_does_not_recurse_on_cycle():
     b.bases = [base_b]
 
     assert node_is_subclass(a, "unknown.Class") is False
+
+
+def test_apply_wrapped_augmentations_is_idempotent():
+    """Repeated plugin registrations must not stack augmentation wrappers."""
+    # pylint: disable=import-outside-toplevel,protected-access
+    from pylint.checkers.variables import VariablesChecker
+
+    from pylint_django.augmentations import apply_wrapped_augmentations
+
+    apply_wrapped_augmentations()
+    wrapped = VariablesChecker._is_name_ignored
+    apply_wrapped_augmentations()
+    assert VariablesChecker._is_name_ignored is wrapped
