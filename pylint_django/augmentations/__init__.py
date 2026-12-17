@@ -761,11 +761,25 @@ class IsClass:  # pylint: disable=too-few-public-methods
         return node_is_subclass(node, self.class_name)
 
 
+def _is_wrapped_with(method, with_method):
+    """Return whether method is already wrapped with with_method."""
+    with_name = f"{with_method.__module__}.{with_method.__qualname__}"
+    while method is not None:
+        if getattr(method, "_pylint_django_with", None) == with_name:
+            return True
+        method = getattr(method, "__wrapped__", None)
+    return False
+
+
 def wrap(orig_method, with_method):
+    if _is_wrapped_with(orig_method, with_method):
+        return orig_method
+
     @functools.wraps(orig_method)
     def wrap_func(*args, **kwargs):
         return with_method(orig_method, *args, **kwargs)
 
+    wrap_func._pylint_django_with = f"{with_method.__module__}.{with_method.__qualname__}"  # pylint: disable=protected-access
     return wrap_func
 
 
@@ -802,25 +816,22 @@ def apply_wrapped_augmentations():
     """
     Apply augmentation and suppression rules through monkey patching of pylint.
     """
-    # NOTE: The monkey patching is done with wrap and needs to be done in a thread safe manner to support the
-    # parallel option of pylint (-j).
-    # This is achieved by comparing __name__ of the monkey patched object to the original value and only patch it if
-    # these are equal.
+    # ``wrap`` is idempotent, so repeated registrations (for example when the
+    # plugin is reloaded in the same process) do not stack wrappers and recurse.
 
     # Unused argument 'request' (get, post)
-    current_is_name_ignored = VariablesChecker._is_name_ignored  # pylint: disable=protected-access
-    if current_is_name_ignored.__name__ == "_is_name_ignored":
-        # pylint: disable=protected-access
-        VariablesChecker._is_name_ignored = wrap(current_is_name_ignored, ignore_unused_argument_warnings_for_request)
+    # pylint: disable=protected-access
+    VariablesChecker._is_name_ignored = wrap(
+        VariablesChecker._is_name_ignored,
+        ignore_unused_argument_warnings_for_request,
+    )
 
     # ForeignKey and OneToOneField
-    current_leave_module = VariablesChecker.leave_module
-    if current_leave_module.__name__ == "leave_module":
-        # current_leave_module is not wrapped
-        # Two threads may hit the next assignment concurrently, but the result is the same
-        VariablesChecker.leave_module = wrap(current_leave_module, ignore_import_warnings_for_related_fields)
-        # VariablesChecker.leave_module is now wrapped
-    # else VariablesChecker.leave_module is already wrapped
+    VariablesChecker.leave_module = wrap(
+        VariablesChecker.leave_module,
+        ignore_import_warnings_for_related_fields,
+    )
+    # pylint: enable=protected-access
 
 
 # augment things

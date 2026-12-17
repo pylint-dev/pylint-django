@@ -22,3 +22,4 @@
 - [dineshtrivedi](https://github.com/dineshtrivedi)
 - [matejsp](https://github.com/matejsp)
 - [joewesch](https://github.com/joewesch)
+- [Pratricia](https://github.com/Pratricia)

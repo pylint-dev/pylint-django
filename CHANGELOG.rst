@@ -2,6 +2,19 @@ Changelog
 =========
 
 
+Unreleased
+----------
+
+Bug fixes
+~~~~~~~~~
+
+- ``node_is_subclass`` no longer recurses infinitely on a cyclic class hierarchy,
+  which could crash pylint when a project imported ``requests_cache``.
+- Repeated plugin registrations no longer stack augmentation wrappers and recurse
+  until ``RecursionError``, for example when linting DRF class-based views or when
+  ``dill`` is installed.
+
+
 Version 2.8.0
 -------------
 
